@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Grow Castle Leaderboards</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --bg:#000;
+    --panel:#0a0a0a;
+    --panel-2:#111;
+    --text:#f5f5f7;
+    --muted:#9a9a9f;
+    --subtle:#6b6b70;
+    --border:#1f1f22;
+    --hover:#141416;
+    --accent:#f5f5f7;
+    --accent-ink:#000;
+    --chip:#1a1a1d;
+    --gold:#e6b450;
+    --silver:#c4c4c8;
+    --bronze:#cf8a5a;
+    --danger:#ff5b5b;
+  }
+  html.light{
+    --bg:#fafafa;
+    --panel:#fff;
+    --panel-2:#f4f4f5;
+    --text:#0a0a0a;
+    --muted:#5a5a60;
+    --subtle:#86868b;
+    --border:#e5e5e7;
+    --hover:#f0f0f2;
+    --accent:#0a0a0a;
+    --accent-ink:#fff;
+    --chip:#eeeef0;
+  }
+  html{scrollbar-gutter:stable}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+    font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    transition:background .2s ease,color .2s ease}
+
+  header{background:color-mix(in srgb,var(--bg) 75%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+  .header-inner{max-width:1320px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+  .brand{font-size:17px;font-weight:600;letter-spacing:-0.01em;margin:0;text-transform:uppercase}
+  nav{display:flex;gap:0;border:1px solid var(--border)}
+  nav button{background:none;border:none;padding:8px 18px;font-size:13px;color:var(--text);cursor:pointer;font-weight:500;font-family:inherit;letter-spacing:.02em;text-transform:uppercase;transition:background .15s ease,color .15s ease;border-right:1px solid var(--border)}
+  nav button:last-child{border-right:none}
+  nav button:hover:not(.active){background:var(--hover)}
+  nav button.active{background:var(--accent);color:var(--accent-ink)}
+  .header-right{display:flex;align-items:center;gap:12px}
+  .theme-toggle{background:none;border:1px solid var(--border);color:var(--text);width:36px;height:36px;cursor:pointer;font-size:15px;display:inline-flex;align-items:center;justify-content:center;font-family:inherit;transition:background .15s ease}
+  .theme-toggle:hover{background:var(--hover)}
+
+  /* Season banner */
+  .season{border-bottom:1px solid var(--border);background:var(--panel)}
+  .season-inner{max-width:1320px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:13px}
+  .season-left{display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:var(--muted)}
+  .season-left b{color:var(--text);font-weight:600;letter-spacing:.02em}
+  .season-left .sep{color:var(--subtle)}
+  .countdown{display:inline-flex;gap:6px;align-items:baseline;font-variant-numeric:tabular-nums}
+  .countdown .num{color:var(--text);font-weight:600}
+
+  /* Page header */
+  .page-head{max-width:1320px;margin:0 auto;padding:48px 32px 20px;border-bottom:1px solid var(--border)}
+  .eyebrow{font-size:11px;color:var(--subtle);text-transform:uppercase;letter-spacing:.14em;font-weight:600;margin:0 0 12px}
+  .page-head h2{font-size:44px;font-weight:700;letter-spacing:-0.02em;margin:0;line-height:1.05}
+  .page-head .meta{display:flex;align-items:center;gap:14px;margin-top:14px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+  .live-dot{width:7px;height:7px;background:#4ade80;display:inline-block;margin-right:7px;vertical-align:middle;animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  main{max-width:1320px;margin:0 auto;padding:0 32px 80px;min-height:60vh}
+  .panel{background:var(--panel);border:1px solid var(--border);border-top:none;overflow:hidden}
+
+  .row{display:grid;grid-template-columns:80px 1fr 160px 200px;align-items:center;padding:18px 28px;border-bottom:1px solid var(--border);gap:24px;transition:background .12s ease}
+  .row:last-child{border-bottom:none}
+  .row.no-chip{grid-template-columns:80px 1fr 200px}
+  .row.header-row{padding:14px 28px;font-size:11px;color:var(--subtle);text-transform:uppercase;letter-spacing:.12em;font-weight:600;background:var(--panel-2)}
+  .row.clickable{cursor:pointer}
+  .row.clickable:hover,.row.clickable.open{background:var(--hover)}
+
+  .rank{font-variant-numeric:tabular-nums;font-size:19px;font-weight:600;color:var(--muted)}
+  .rank.r1{color:var(--gold)}
+  .rank.r2{color:var(--silver)}
+  .rank.r3{color:var(--bronze)}
+  .name{font-weight:500;font-size:16px;letter-spacing:-0.005em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip);color:var(--muted);font-size:12px;font-weight:500;padding:5px 10px;letter-spacing:.02em;justify-self:start}
+  .chip b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .score{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:17px;letter-spacing:-0.01em;color:var(--text)}
+  .score .unit{color:var(--subtle);font-size:11px;font-weight:500;margin-left:8px;text-transform:uppercase;letter-spacing:.08em}
+
+  .members{background:var(--panel-2);border-bottom:1px solid var(--border)}
+  .member-row{display:grid;grid-template-columns:60px 1fr 180px;padding:13px 28px 13px 56px;border-bottom:1px solid var(--border);font-size:14px;align-items:center;gap:16px}
+  .member-row:last-child{border-bottom:none}
+  .member-row.head{font-size:10px;color:var(--subtle);text-transform:uppercase;letter-spacing:.12em;font-weight:600;padding-top:12px;padding-bottom:12px}
+  .member-row .rank{font-size:14px;color:var(--subtle);font-weight:500}
+  .member-row .name{font-size:14px;font-weight:500}
+  .member-row .score{font-size:14px;font-weight:500}
+
+  .state{padding:64px 32px;text-align:center;color:var(--muted);font-size:15px}
+  .state.error{color:var(--danger)}
+  .spinner{display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--text);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:10px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  footer{max-width:1320px;margin:0 auto;padding:32px;color:var(--subtle);font-size:12px;text-align:center;border-top:1px solid var(--border)}
+
+  @media (max-width:760px){
+    .header-inner{padding:12px 16px;gap:10px}
+    .brand{font-size:14px}
+    nav button{padding:7px 12px;font-size:12px}
+    .theme-toggle{width:32px;height:32px}
+    .season-inner{padding:12px 16px;font-size:12px;gap:12px}
+    .page-head{padding:32px 16px 16px}
+    .page-head h2{font-size:30px}
+    main{padding:0 16px 60px}
+    .row{grid-template-columns:44px 1fr 90px;padding:14px 16px;gap:10px}
+    .row.no-chip{grid-template-columns:44px 1fr 90px}
+    .row .chip{display:none}
+    .row.header-row{padding:12px 16px}
+    .name{font-size:15px}
+    .score{font-size:15px}
+    .score .unit{display:none}
+    .rank{font-size:16px}
+    .member-row{grid-template-columns:36px 1fr 90px;padding:12px 16px 12px 28px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <h1 class="brand">Grow Castle / Leaderboards</h1>
+    <div class="header-right">
+      <nav id="nav">
+        <button data-page="guilds" class="active">Guilds</button>
+        <button data-page="players">Players</button>
+        <button data-page="hellmode">Hellmode</button>
+      </nav>
+      <button class="theme-toggle" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">◐</button>
+    </div>
+  </div>
+</header>
+
+<section class="season">
+  <div class="season-inner">
+    <div class="season-left" id="seasonInfo">
+      <span><b>Current Season</b></span>
+    </div>
+    <div class="countdown" id="countdown"><span class="num">--</span><span>loading season…</span></div>
+  </div>
+</section>
+
+<section class="page-head">
+  <p class="eyebrow" id="eyebrow">Leaderboard</p>
+  <h2 id="heroTitle">Guilds</h2>
+  <div class="meta">
+    <span><span class="live-dot"></span>Live · auto-refresh every 10s</span>
+    <span style="color:var(--subtle)">•</span>
+    <span id="updatedAt">Updating…</span>
+  </div>
+</section>
+
+<main id="app"></main>
+<footer>Data from raongames.com · Unofficial</footer>
+
+<script>
+const API = "https://raongames.com/growcastle/restapi/season/now";
+const app = document.getElementById("app");
+const heroTitle = document.getElementById("heroTitle");
+const eyebrow = document.getElementById("eyebrow");
+const updatedAt = document.getElementById("updatedAt");
+const countdownEl = document.getElementById("countdown");
+const seasonInfoEl = document.getElementById("seasonInfo");
+const themeToggle = document.getElementById("themeToggle");
+
+const fmt = n => Number(n).toLocaleString();
+function fmtCompact(n){
+  n = Number(n);
+  const units=[{v:1e18,s:"Qi"},{v:1e15,s:"Q"},{v:1e12,s:"T"},{v:1e9,s:"B"},{v:1e6,s:"M"},{v:1e3,s:"K"}];
+  for(const u of units){ if(n>=u.v){ const val=n/u.v; const str=val>=100?val.toFixed(0):val>=10?val.toFixed(1):val.toFixed(2); return str.replace(/\.?0+$/,"")+" "+u.s; } }
+  return n.toLocaleString();
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+function rankClass(r){return r===1?"rank r1":r===2?"rank r2":r===3?"rank r3":"rank"}
+
+// ---------- Theme ----------
+const savedTheme = localStorage.getItem("theme");
+if(savedTheme==="light") document.documentElement.classList.add("light");
+function updateThemeIcon(){ themeToggle.textContent = document.documentElement.classList.contains("light") ? "☾" : "☀"; }
+updateThemeIcon();
+themeToggle.addEventListener("click",()=>{
+  document.documentElement.classList.toggle("light");
+  localStorage.setItem("theme", document.documentElement.classList.contains("light")?"light":"dark");
+  updateThemeIcon();
+});
+
+// ---------- State ----------
+const MAX_GUILD_MEMBERS = 20;
+let currentPage = "guilds";
+let currentData = [];
+const openGuilds = {};
+const guildCounts = {}; // name -> number (cached, persists across refreshes)
+let lastUpdated = null;
+let refreshTimer = null;
+let updatedTimer = null;
+
+const PAGE_META = {
+  guilds:   {title:"Guilds",   eyebrow:"Season Leaderboard", unit:"Waves", url:`${API}/guilds`,  label:"Guild",  clickable:true,  formatter:fmt,        showChip:true},
+  players:  {title:"Players",  eyebrow:"Season Leaderboard", unit:"Waves", url:`${API}/players`, label:"Player", clickable:false, formatter:fmt,        showChip:false},
+  hellmode: {title:"Hellmode", eyebrow:"Season Leaderboard", unit:"Score", url:`${API}/hell`,    label:"Player", clickable:false, formatter:fmtCompact, showChip:false}
+};
+
+async function fetchJSON(url){
+  const r = await fetch(url);
+  if(!r.ok) throw new Error("Request failed");
+  return await r.json();
+}
+async function fetchResult(url){
+  const j = await fetchJSON(url);
+  return j.result || {};
+}
+async function fetchList(url){
+  const r = await fetchResult(url);
+  return r.list || [];
+}
+
+// ---------- URL state ----------
+function readUrl(){
+  const p = new URLSearchParams(location.search);
+  const page = p.get("page");
+  if(page && PAGE_META[page]) currentPage = page;
+  const guild = p.get("guild");
+  if(guild && currentPage==="guilds"){ openGuilds[guild] = {open:true, loading:true}; loadGuildMembers(guild); }
+}
+function writeUrl(){
+  const p = new URLSearchParams();
+  p.set("page", currentPage);
+  const openName = Object.keys(openGuilds).find(k=>openGuilds[k]?.open);
+  if(openName) p.set("guild", openName);
+  const qs = p.toString();
+  history.replaceState(null,"",qs?`?${qs}`:location.pathname);
+}
+
+// ---------- Render ----------
+function setActiveNav(){
+  document.querySelectorAll("#nav button").forEach(b=>{
+    b.classList.toggle("active", b.dataset.page===currentPage);
+  });
+}
+
+async function loadAndRender(initial=false){
+  const meta = PAGE_META[currentPage];
+  heroTitle.textContent = meta.title;
+  eyebrow.textContent = meta.eyebrow;
+  setActiveNav();
+  if(initial){
+    app.innerHTML = `<div class="panel"><div class="state"><span class="spinner"></span>Loading…</div></div>`;
+  }
+  try{
+    const result = await fetchResult(meta.url);
+    currentData = result.list || [];
+    if(result.date) updateSeason(result.date);
+    lastUpdated = Date.now();
+    renderList();
+    renderUpdatedAt();
+    if(currentPage === "guilds") prefetchGuildCounts();
+  }catch(e){
+    app.innerHTML = `<div class="panel"><div class="state error">Couldn't load the leaderboard. Retrying soon…</div></div>`;
+  }
+}
+
+// Prefetch member counts for every guild on the leaderboard (parallel, cached).
+async function prefetchGuildCounts(){
+  const snapshot = currentPage;
+  await Promise.all(currentData.map(async (item) => {
+    if(guildCounts[item.name] != null) return;
+    try{
+      const list = await fetchList(`${API}/guilds/${encodeURIComponent(item.name)}`);
+      guildCounts[item.name] = list.length;
+      if(currentPage !== snapshot) return;
+      const chip = app.querySelector(`[data-chip="${cssEscape(item.name)}"]`);
+      if(chip) chip.innerHTML = renderCountChip(list.length);
+    }catch(e){ /* leave blank */ }
+  }));
+}
+function cssEscape(s){ return String(s).replace(/["\\]/g, "\\$&"); }
+function renderCountChip(n){
+  if(n == null) return `<span style="opacity:.55">— / ${MAX_GUILD_MEMBERS}</span>`;
+  return `<b>${n}/${MAX_GUILD_MEMBERS}</b> members`;
+}
+
+function renderList(){
+  const meta = PAGE_META[currentPage];
+  let html = `<div class="panel">`;
+  const cols = meta.showChip
+    ? `<div class="row header-row"><div>Rank</div><div>${meta.label}</div><div>Members</div><div class="score">${meta.unit}</div></div>`
+    : `<div class="row header-row no-chip"><div>Rank</div><div>${meta.label}</div><div class="score">${meta.unit}</div></div>`;
+  html += cols;
+  currentData.forEach((item,i)=>{
+    const rank = item.rank ?? (i+1);
+    const scoreHtml = `${meta.formatter(item.score)}<span class="unit">${meta.unit}</span>`;
+    if(meta.clickable){
+      const state = openGuilds[item.name];
+      const open = state?.open;
+      const cached = state?.data?.length ?? guildCounts[item.name] ?? null;
+      if(cached != null) guildCounts[item.name] = cached;
+      const chipHtml = `<div class="chip" data-chip="${escapeHtml(item.name)}">${renderCountChip(cached)}</div>`;
+      html += `<div class="row clickable ${open?"open":""}" data-guild="${encodeURIComponent(item.name)}">
+        <div class="${rankClass(rank)}">${rank}</div>
+        <div class="name">${escapeHtml(item.name)}</div>
+        ${chipHtml}
+        <div class="score">${scoreHtml}</div>
+      </div>`;
+      if(open){
+        html += `<div class="members">${renderMembers(item.name, meta.unit, meta.formatter)}</div>`;
+      }
+    } else {
+      html += `<div class="row no-chip">
+        <div class="${rankClass(rank)}">${rank}</div>
+        <div class="name">${escapeHtml(item.name)}</div>
+        <div class="score">${scoreHtml}</div>
+      </div>`;
+    }
+  });
+  html += `</div>`;
+  app.innerHTML = html;
+  if(meta.clickable) attachGuildHandlers();
+}
+
+function renderMembers(name, unit, formatter){
+  const s = openGuilds[name];
+  if(!s || s.loading) return `<div class="state"><span class="spinner"></span>Loading members…</div>`;
+  if(s.error) return `<div class="state error">Failed to load members.</div>`;
+  if(!s.data || !s.data.length) return `<div class="state">No members found.</div>`;
+  let h = `<div class="member-row head"><div>#</div><div>Member</div><div class="score">${unit}</div></div>`;
+  s.data.forEach((m,i)=>{
+    h += `<div class="member-row"><div class="rank">${i+1}</div><div class="name">${escapeHtml(m.name)}</div><div class="score">${formatter(m.score)}</div></div>`;
+  });
+  return h;
+}
+
+async function loadGuildMembers(name){
+  try{
+    const list = await fetchList(`${API}/guilds/${encodeURIComponent(name)}`);
+    list.sort((a,b)=>b.score-a.score);
+    guildCounts[name] = list.length;
+    openGuilds[name] = {open:true, loading:false, data:list};
+  }catch(e){
+    openGuilds[name] = {open:true, loading:false, error:true};
+  }
+  renderList();
+}
+
+function attachGuildHandlers(){
+  app.querySelectorAll("[data-guild]").forEach(el=>{
+    el.addEventListener("click", async ()=>{
+      const name = decodeURIComponent(el.dataset.guild);
+      const state = openGuilds[name];
+      if(state?.open){
+        // close this one
+        openGuilds[name] = {...state, open:false};
+      } else {
+        // close others, open this
+        for(const k in openGuilds) if(openGuilds[k]) openGuilds[k].open = false;
+        if(state?.data){
+          openGuilds[name] = {...state, open:true};
+        } else {
+          openGuilds[name] = {open:true, loading:true};
+          renderList();
+          writeUrl();
+          await loadGuildMembers(name);
+          writeUrl();
+          return;
+        }
+      }
+      renderList();
+      writeUrl();
+    });
+  });
+}
+
+// ---------- Updated indicator ----------
+function renderUpdatedAt(){
+  if(!lastUpdated){ updatedAt.textContent = "Updating…"; return; }
+  const s = Math.floor((Date.now()-lastUpdated)/1000);
+  let txt;
+  if(s<5) txt="updated just now";
+  else if(s<60) txt=`updated ${s}s ago`;
+  else txt=`updated ${Math.floor(s/60)}m ago`;
+  updatedAt.textContent = txt;
+}
+
+// ---------- Season info ----------
+let seasonEnd = null;
+function updateSeason(date){
+  if(!date) return;
+  const start = date.start, end = date.end;
+  let html = `<span><b>Current Season</b></span>`;
+  if(start) html += `<span class="sep">•</span><span>Started <b>${formatDate(start)}</b></span>`;
+  if(end)   html += `<span class="sep">•</span><span>Ends <b>${formatDate(end)}</b></span>`;
+  seasonInfoEl.innerHTML = html;
+  if(end){
+    const t = parseTime(end);
+    if(!isNaN(t)){ seasonEnd = t; tickCountdown(); }
+  }
+}
+function parseTime(v){
+  if(typeof v === "number") return v < 1e12 ? v*1000 : v;
+  // Treat naive ISO ("2026-06-14T14:59:59") as UTC
+  if(typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(v)) return new Date(v+"Z").getTime();
+  return new Date(v).getTime();
+}
+function formatDate(v){
+  const d = new Date(parseTime(v));
+  if(isNaN(d)) return String(v);
+  return d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+}
+function tickCountdown(){
+  if(!seasonEnd){ countdownEl.textContent=""; return; }
+  let diff = seasonEnd - Date.now();
+  if(diff <= 0){ countdownEl.innerHTML = `<span class="num">Season ended</span>`; return; }
+  const d = Math.floor(diff/86400000); diff -= d*86400000;
+  const h = Math.floor(diff/3600000);  diff -= h*3600000;
+  const m = Math.floor(diff/60000);    diff -= m*60000;
+  const s = Math.floor(diff/1000);
+  countdownEl.innerHTML = `<span>Ends in</span> <span class="num">${d}d ${String(h).padStart(2,"0")}h ${String(m).padStart(2,"0")}m ${String(s).padStart(2,"0")}s</span>`;
+}
+setInterval(tickCountdown, 1000);
+
+// ---------- Nav ----------
+document.querySelectorAll("#nav button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    if(btn.classList.contains("active")) return;
+    currentPage = btn.dataset.page;
+    for(const k in openGuilds) delete openGuilds[k];
+    setActiveNav();
+    writeUrl();
+    startAutoRefresh(true);
+  });
+});
+
+window.addEventListener("popstate", ()=>{
+  for(const k in openGuilds) delete openGuilds[k];
+  readUrl();
+  setActiveNav();
+  startAutoRefresh(true);
+});
+
+function startAutoRefresh(initial=false){
+  if(refreshTimer) clearInterval(refreshTimer);
+  loadAndRender(initial);
+  refreshTimer = setInterval(()=>loadAndRender(false), 10000);
+}
+
+if(updatedTimer) clearInterval(updatedTimer);
+updatedTimer = setInterval(renderUpdatedAt, 1000);
+
+readUrl();
+setActiveNav();
+startAutoRefresh(true);
+</script>
+</body>
+</html>
